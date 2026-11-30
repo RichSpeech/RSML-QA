@@ -1,0 +1,5 @@
+# Video lists and reviewed exports stay off the public repository.
+*.csv
+
+.claude/
+.DS_Store
