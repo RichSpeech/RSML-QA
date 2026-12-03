@@ -138,9 +138,14 @@
     const total = state.videos.length;
     const by = { pending: [], accept: [], reject: [], unsure: [] };
     state.videos.forEach((v) => by[statusOf(v)]?.push(v));
-    const hours = by.accept.reduce((sum, v) => sum + (secondsOf(v) || 0), 0) / 3600;
+    // Verified = accepted videos. Total = every video in the CSV.
+    const hoursOf = (list) => list.reduce((sum, v) => sum + (secondsOf(v) || 0), 0) / 3600;
+    const verified = hoursOf(by.accept), overall = hoursOf(state.videos);
+    const unknown = state.videos.filter((v) => secondsOf(v) == null).length;
     $("#counts").textContent = total
-      ? `${total - by.pending.length} of ${total} reviewed · ${by.accept.length} accepted (${hours.toFixed(1)} h)`
+      ? `${total - by.pending.length} of ${total} reviewed · ${by.accept.length} accepted · ` +
+        `verified ${verified.toFixed(1)} h of ${overall.toFixed(1)} h total` +
+        (unknown ? ` (${unknown} with unknown length)` : "")
       : "";
     for (const [id, key] of [["#barAccept", "accept"], ["#barReject", "reject"], ["#barUnsure", "unsure"]])
       $(id).style.width = total ? (100 * by[key].length) / total + "%" : "0";
