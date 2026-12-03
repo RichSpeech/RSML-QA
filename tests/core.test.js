@@ -16,23 +16,23 @@ const empty = { columns: [], videos: [] };
 const load = (text) => Core.merge(empty, Core.readDataset(text));
 
 test("CSV keeps quotes, commas, newlines and leading hyphens", () => {
-  const rows = [["id", "title"], ["-1r2ZmjzUac", 'A "quoted", value\nsecond line'], ["abcdefghijk", " padded "]];
+  const rows = [["id", "title"], ["-testvideo2", 'A "quoted", value\nsecond line'], ["abcdefghijk", " padded "]];
   assert.deepStrictEqual(Core.parseCSV(Core.toCSV(rows)), rows);
   assert.deepStrictEqual(Core.parseCSV("a,b\n1,\n"), [["a", "b"], ["1", ""]]);
   assert.throws(() => Core.parseCSV('a\n"open'), /never closed/);
 });
 
 test("video ids come from the url or the id column", () => {
-  for (const url of ["https://www.youtube.com/watch?v=9DUIOytQU9c&t=5", "https://youtu.be/9DUIOytQU9c",
-    "https://youtube.com/shorts/9DUIOytQU9c", "https://www.youtube.com/live/9DUIOytQU9c"])
-    assert.strictEqual(Core.videoId({ url }), "9DUIOytQU9c", url);
-  assert.strictEqual(Core.videoId({ id: "-1r2ZmjzUac" }), "-1r2ZmjzUac");
-  assert.strictEqual(Core.videoId({ url: "https://example.com/watch?v=9DUIOytQU9c" }), null);
+  for (const url of ["https://www.youtube.com/watch?v=testvideo_1&t=5", "https://youtu.be/testvideo_1",
+    "https://youtube.com/shorts/testvideo_1", "https://www.youtube.com/live/testvideo_1"])
+    assert.strictEqual(Core.videoId({ url }), "testvideo_1", url);
+  assert.strictEqual(Core.videoId({ id: "-testvideo2" }), "-testvideo2");
+  assert.strictEqual(Core.videoId({ url: "https://example.com/watch?v=testvideo_1" }), null);
   assert.strictEqual(Core.videoId({ id: "17" }), null);
 });
 
 test("import reports bad rows and duplicates, and needs url or id", () => {
-  const d = Core.readDataset("id,title\n9DUIOytQU9c,a\n9DUIOytQU9c,b\nnope,c\n\nabcdefghijk,d,extra\n");
+  const d = Core.readDataset("id,title\ntestvideo_1,a\ntestvideo_1,b\nnope,c\n\nabcdefghijk,d,extra\n");
   assert.strictEqual(d.videos.length, 1);
   assert.strictEqual(d.duplicates, 1);
   assert.deepStrictEqual(d.skipped.map((s) => s.record), [4, 6]);
@@ -70,7 +70,7 @@ test("decisions: accept needs passing checks, reject records why", () => {
 });
 
 test("export then re-import restores reviews; a newer local review is kept", () => {
-  const state = load("id,title,duration_s\n9DUIOytQU9c,a,60\nabcdefghijk,b,60\n");
+  const state = load("id,title,duration_s\ntestvideo_1,a,60\nabcdefghijk,b,60\n");
   state.videos[0].review = Core.decide(GOOD, "accept", 60, "Asha", NOW);
   const csv = Core.exportCSV(state.columns, state.videos);
   const restored = load(csv);
@@ -84,13 +84,13 @@ test("export then re-import restores reviews; a newer local review is kept", () 
   const merged = Core.merge(state, Core.readDataset(csv));
   assert.strictEqual(merged.videos.length, 2);
   assert.strictEqual(merged.videos[0].review.review_notes, "later");
-  const again = Core.merge(state, Core.readDataset("id,title,duration_s\n9DUIOytQU9c,new title,60\n"));
+  const again = Core.merge(state, Core.readDataset("id,title,duration_s\ntestvideo_1,new title,60\n"));
   assert.strictEqual(again.videos[0].data.title, "new title");
   assert.deepStrictEqual(again.videos[0].review, newer);
 });
 
 test("two reviewers who split a list can combine their exports", () => {
-  const list = "id,duration_s\n9DUIOytQU9c,60\nabcdefghijk,60\n";
+  const list = "id,duration_s\ntestvideo_1,60\nabcdefghijk,60\n";
   const [asha, ravi] = [load(list), load(list)];
   asha.videos[0].review = Core.decide(GOOD, "accept", 60, "Asha", NOW);
   ravi.videos[1].review = Core.decide(GOOD, "unsure", 60, "Ravi", NOW);
@@ -100,7 +100,7 @@ test("two reviewers who split a list can combine their exports", () => {
 });
 
 test("an imported accept with an incomplete checklist goes back to pending", () => {
-  const state = load("id,duration_s,review_decision\n9DUIOytQU9c,60,accept\n");
+  const state = load("id,duration_s,review_decision\ntestvideo_1,60,accept\n");
   assert.strictEqual(state.summary.reset, 1);
   assert.strictEqual(state.videos[0].review.review_decision, undefined);
 });
