@@ -123,6 +123,26 @@
     return playerSeconds > 0 ? playerSeconds : null;
   }
 
+  // The columns written by preassessment/preassess.py, parsed for display. Hints only.
+  function preAssessment(data) {
+    const verdict = lookup(data, "pre_verdict");
+    if (!verdict) return null;
+    const list = (name) => lookup(data, name).split("|").filter(Boolean);
+    // "label@h:mm:ss" -> a place in the video worth listening to
+    const moments = (name) => list(name).map((item) => {
+      const [label, at = "0"] = item.split("@");
+      return { label, at, seconds: at.split(":").reduce((a, p) => a * 60 + Number(p), 0) };
+    });
+    return {
+      verdict,
+      flags: lookup(data, "pre_flags"),
+      nonEnglish: moments("pre_non_english_at"),
+      englishWindows: lookup(data, "pre_english_windows"),
+      speechPct: lookup(data, "pre_speech_pct"),
+      sameVoiceAs: list("pre_same_voice_as"),
+    };
+  }
+
   /* ---------- rules ---------- */
 
   const isCount = (v) => /^[1-9]\d{0,2}$/.test(v);
@@ -264,7 +284,7 @@
 
   return {
     MAX_SECONDS, CATEGORIES, FIELDS, REVIEW_COLUMNS,
-    parseCSV, toCSV, lookup, idFromUrl, videoId, durationSeconds, fieldState, evaluate,
+    parseCSV, toCSV, lookup, idFromUrl, videoId, durationSeconds, preAssessment, fieldState, evaluate,
     setField, decide, readDataset, merge, exportCSV,
   };
 });

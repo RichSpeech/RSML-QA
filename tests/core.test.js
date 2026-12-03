@@ -105,6 +105,19 @@ test("an imported accept with an incomplete checklist goes back to pending", () 
   assert.strictEqual(state.videos[0].review.review_decision, undefined);
 });
 
+test("pre-assessment columns become places to listen, and never answer the checklist", () => {
+  const data = {
+    pre_verdict: "check", pre_flags: "another language",
+    pre_non_english_at: "hi@0:00:49|ur@1:02:03", pre_same_voice_as: "",
+  };
+  const pre = Core.preAssessment(data);
+  assert.deepStrictEqual(pre.nonEnglish.map((m) => [m.label, m.seconds]), [["hi", 49], ["ur", 3723]]);
+  assert.deepStrictEqual(pre.sameVoiceAs, []);
+  assert.strictEqual(Core.preAssessment({ title: "x" }), null);
+  const state = load("id,pre_verdict,pre_non_english_at\nabcdefghijk,check,hi@0:00:49\n");
+  assert.strictEqual(state.videos[0].review, null);
+});
+
 const real = path.join(__dirname, "..", "indian_english_cc_videos_pool.csv");
 test("the real CSV exports with every original value unchanged", { skip: !fs.existsSync(real) }, () => {
   const text = fs.readFileSync(real, "utf8");

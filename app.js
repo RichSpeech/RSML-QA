@@ -195,10 +195,43 @@
     if (/^was_live$/i.test(info(v, "live_status"))) chips.push(chip("was live"));
     if (/^false$/i.test(info(v, "playable_in_embed"))) chips.push(chip("embedding blocked", "warning"));
     $("#chips").replaceChildren(...chips);
+    renderPre(v);
 
     $("#fields").replaceChildren(...state.columns.flatMap((c) => [
       el("dt", "col-sm-4 text-break", c), el("dd", "col-sm-8 text-break mb-1", v.data[c] || "—"),
     ]));
+  }
+
+  const PRE_KIND = { "no problems found": "success", check: "warning", "likely reject": "danger" };
+
+  // What the automatic pre-assessment found, with places to listen. It never fills in the checklist.
+  function renderPre(v) {
+    const box = $("#pre"), pre = Core.preAssessment(v.data);
+    box.hidden = !pre;
+    if (!pre) return;
+    const line = (...children) => {
+      const row = el("div", "d-flex flex-wrap align-items-center gap-1 mb-1");
+      row.append(...children);
+      return row;
+    };
+    const jump = (text, seconds) => {
+      const button = el("button", "btn btn-sm btn-outline-secondary py-0", text);
+      button.type = "button";
+      button.onclick = () => listenAt(seconds);
+      return button;
+    };
+    const rows = [line(el("strong", null, "Pre-assessment (automatic):"), chip(pre.verdict, PRE_KIND[pre.verdict]))];
+    if (pre.flags) rows.push(el("div", "mb-1", pre.flags));
+    if (pre.nonEnglish.length)
+      rows.push(line(el("span", null, "Other language heard:"),
+        ...pre.nonEnglish.map((m) => jump(`${m.label} · ${m.at}`, m.seconds))));
+    const facts = [];
+    if (pre.englishWindows) facts.push(`English in ${pre.englishWindows} samples`);
+    if (pre.speechPct) facts.push(`speech ${Math.round(pre.speechPct)}% of the time`);
+    const alike = pre.sameVoiceAs.map((id) => state.videos.find((x) => x.id === id)).filter(Boolean);
+    if (alike.length) facts.push(`main voice may match CSV row ${alike.map((x) => x.order + 2).join(", ")}`);
+    if (facts.length) rows.push(el("div", "text-body-secondary", facts.join(" · ")));
+    box.replaceChildren(...rows);
   }
 
   const VERDICT = { accept: ["success", "Accepted"], reject: ["danger", "Rejected"], unsure: ["warning", "Unsure"] };
@@ -423,6 +456,15 @@
   }
 
   const seekBy = (delta) => { if (playerReady) player.seekTo(player.getCurrentTime() + delta, true); };
+
+  // Plays from a given second, on YouTube itself when the video cannot be embedded.
+  function listenAt(seconds) {
+    const v = current();
+    if (playerReady && shownId === v.id) {
+      player.seekTo(seconds, true);
+      player.playVideo();
+    } else window.open(`${watchUrl(v)}&t=${Math.floor(seconds)}s`, "_blank", "noopener");
+  }
 
   $("#seek").addEventListener("click", (e) => {
     const button = e.target.closest("button");

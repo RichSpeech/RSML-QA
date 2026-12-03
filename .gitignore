@@ -3,3 +3,10 @@
 
 .claude/
 .DS_Store
+
+# Preliminary assessment: environment, models and results stay on this machine.
+preassessment/.venv/
+preassessment/models/
+preassessment/results/
+preassessment/tmp/
+__pycache__/

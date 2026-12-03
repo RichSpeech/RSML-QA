@@ -19,6 +19,28 @@ python3 -m http.server 8000 --bind 127.0.0.1
 Open http://localhost:8000. Opening `index.html` as a file does not work, because the YouTube player
 refuses to play there. Bootstrap and the player load from the internet.
 
+## Preliminary assessment (before manual review)
+
+`preassessment/preassess.py` listens to every video first: whether it is English, where another
+language is heard, how much is speech, and which videos seem to share a main speaker. It does not
+count speakers (the automatic count merged different people), or judge accent, whether speakers are
+Indian, or spontaneity.
+
+```bash
+cd preassessment
+uv venv .venv && uv pip install --python .venv/bin/python -r requirements.txt
+.venv/bin/python -I preassess.py --csv ../your_videos.csv
+```
+
+It needs ffmpeg, node, and three models in `preassessment/models/` (copied from RSML Bench:
+`silero_vad.onnx`, `pyannote_segmentation_3_0.int8.onnx`, `wespeaker_en_voxceleb_resnet34.onnx`).
+It works one video at a time: download the audio, check it, delete it, then the next. A stopped run
+resumes, and failed downloads are retried on the next run.
+
+Results go to `preassessment/results/`, which git ignores: `REPORT.md` and
+`*_preassessed.csv`. Upload that CSV in the tool to see the findings beside each video, with buttons
+that play where another language was heard. They are hints; the checklist is never filled in for you.
+
 ## Review
 
 1. Enter your name, then **Upload CSV**. It needs a `url` or `id` column; every other column is kept.
